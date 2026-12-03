@@ -1,0 +1,38 @@
+{
+  "github_token": "",
+  "brave_api_key": "",
+  "tavily_api_key": "",
+  "serper_api_key": "",
+  "exa_api_key": "",
+  "youtube_api_key": "",
+  "discord_webhook_url": "",
+  "telegram_bot_token": "",
+  "telegram_chat_id": "",
+  "request_timeout": 15.0,
+  "max_concurrency": 8,
+  "max_results_per_source": 40,
+  "unshorten_urls": true,
+  "min_confidence": "medium",
+  "include_github_insights": true,
+  "max_stargazer_pages": 10,
+  "db_path": "",
+  "plugin_dir": "",
+  "rss_feeds": [
+    "https://hnrss.org/newest?points=5",
+    "https://lobste.rs/rss",
+    "https://dev.to/feed",
+    "https://changelog.com/news/feed"
+  ],
+  "watch_base_interval": 900,
+  "collector_intervals": {
+    "hackernews": 900,
+    "bluesky": 900,
+    "lobsters": 1800,
+    "devto": 1800,
+    "feeds": 1800,
+    "reddit": 2700,
+    "github": 2700,
+    "telegram": 3600,
+    "dorks": 3600
+  }
+}
