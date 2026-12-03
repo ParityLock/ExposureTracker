@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
-from pathlib import Path
 import sys
 import webbrowser
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
@@ -28,9 +28,9 @@ from PyQt5.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSplitter,
-    QTabWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -42,10 +42,11 @@ from ..config import TracerConfig, load_config
 from ..engine import ScanEngine
 from ..exporters import export_json, export_markdown
 from ..html_report import export_html
-from ..models import CollectorStatus, Mention, ScanReport
-from ..watch import AdaptiveWatchScheduler
+from ..models import CollectorStatus, IndexCheckResult, Mention, ScanReport
 from ..notifier import dispatch_alerts
+from ..watch import AdaptiveWatchScheduler
 from .graph_widget import LiveExposureGraphView
+from .index_strip import IndexationStrip
 from .settings_dialog import SettingsDialog
 from .theme import DARK_STYLESHEET, PLATFORM_COLORS
 
@@ -261,6 +262,10 @@ class ExposureTracerWindow(QMainWindow):
         top_lay.addWidget(self.btn_settings)
 
         main_layout.addWidget(top_bar)
+
+        # 1.5 Pre-Scan Search Engine Indexation Strip (animated vector spinner -> green check / red cross)
+        self.index_strip = IndexationStrip(self)
+        main_layout.addWidget(self.index_strip)
 
         # 2. Collector Strip (toggle + real-time telemetry pills)
         col_frame = QFrame()
@@ -506,6 +511,10 @@ class ExposureTracerWindow(QMainWindow):
         self.btn_export.setEnabled(False)
         self.graph_view.clear_graph()
         self.tbl_mentions.setRowCount(0)
+        if self.config.check_indexation:
+            self.index_strip.reset_checking()
+        else:
+            self.index_strip.reset_idle()
         for name in self._collector_pills:
             self._set_collector_pill(name, "queued", "#11192a", "#64748b")
 
@@ -567,6 +576,15 @@ class ExposureTracerWindow(QMainWindow):
             val_lbl.setText(str(target.stars))
             sub_lbl.setText(f"Forks: {target.forks} | {target.language or 'GitHub'}")
             self._append_log(f"Target resolved: {target.full_name} ({target.stars} stars)")
+        elif event == "index_check_start":
+            eng = str(payload.get("engine") or "")
+            self.index_strip.set_engine_checking(eng)
+        elif event == "index_check_done":
+            res: IndexCheckResult = payload["result"]
+            self.index_strip.set_engine_result(res)
+            self._append_log(
+                f"[Index:{res.label}] {res.status} ({res.duration_ms} ms) — {res.detail}"
+            )
         elif event == "collector_start":
             name = str(payload.get("name") or "")
             self._set_collector_pill(name, "scanning", "#0c4a6e", "#38bdf8")
@@ -674,6 +692,8 @@ class ExposureTracerWindow(QMainWindow):
         self.cb_platform.blockSignals(False)
 
         # Update Graph, Mentions Table, Traffic & Spikes
+        if report.indexation:
+            self.index_strip.apply_results(report.indexation)
         self.graph_view.set_scanning(False)
         self.graph_view.apply_final_report(report)
         self._refresh_mentions_table()

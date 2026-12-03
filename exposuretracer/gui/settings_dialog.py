@@ -82,10 +82,13 @@ class SettingsDialog(QDialog):
 
         self.chk_unshorten = QCheckBox("Resolve shortened links (t.co, lnkd.in, bit.ly)")
         self.chk_unshorten.setChecked(config.unshorten_urls)
+        self.chk_indexation = QCheckBox("Pre-check search engine indexation of GitHub URL before scanning")
+        self.chk_indexation.setChecked(config.check_indexation)
         self.chk_insights = QCheckBox("Fetch GitHub star velocity & traffic referrers")
         self.chk_insights.setChecked(config.include_github_insights)
 
         opt_form.addRow("Min Noise Confidence:", self.cb_confidence)
+        opt_form.addRow("", self.chk_indexation)
         opt_form.addRow("", self.chk_unshorten)
         opt_form.addRow("", self.chk_insights)
         root.addWidget(opt_group)
@@ -114,6 +117,7 @@ class SettingsDialog(QDialog):
         cfg.telegram_bot_token = self.ed_tg_token.text().strip()
         cfg.telegram_chat_id = self.ed_tg_chat.text().strip()
         cfg.min_confidence = self.cb_confidence.currentText()
+        cfg.check_indexation = self.chk_indexation.isChecked()
         cfg.unshorten_urls = self.chk_unshorten.isChecked()
         cfg.include_github_insights = self.chk_insights.isChecked()
 
@@ -133,6 +137,7 @@ class SettingsDialog(QDialog):
                 "telegram_bot_token": cfg.telegram_bot_token,
                 "telegram_chat_id": cfg.telegram_chat_id,
                 "min_confidence": cfg.min_confidence,
+                "check_indexation": cfg.check_indexation,
                 "unshorten_urls": cfg.unshorten_urls,
                 "include_github_insights": cfg.include_github_insights,
             }

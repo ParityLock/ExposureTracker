@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from datetime import datetime, timedelta, timezone
 import math
 import re
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .models import (

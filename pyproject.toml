@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exposuretracer"
+version = "1.0.0"
+description = "Track how a GitHub repository spreads across the internet in real time before Google indexes it."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27.0",
+    "rich>=13.7.0",
+    "PyQt5>=5.15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6.0",
+    "pillow>=10.0.0",
+    "pyinstaller>=6.0.0",
+]
+
+[project.scripts]
+exposuretracer = "main:main"
+
+[tool.setuptools.packages.find]
+include = ["exposuretracer*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+exclude = ["build", "dist", ".venv", "__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

@@ -78,6 +78,7 @@ class TracerConfig:
     unshorten_urls: bool = True
     max_unshorten_hops: int = 5
     min_confidence: str = "medium"  # high | medium | low
+    check_indexation: bool = True
     include_github_insights: bool = True
     max_stargazer_pages: int = 10
     user_agent: str = DEFAULT_USER_AGENT

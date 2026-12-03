@@ -7,10 +7,10 @@ Supports free DuckDuckGo HTML search out of the box plus optional API backends
 from __future__ import annotations
 
 import asyncio
-from html import unescape
-from html.parser import HTMLParser
 import random
 import re
+from html import unescape
+from html.parser import HTMLParser
 from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx

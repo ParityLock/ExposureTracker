@@ -14,8 +14,8 @@ from exposuretracer.gui.main_window import ExposureTracerWindow
 from exposuretracer.models import (
     CollectorStatus,
     Mention,
-    RepoTarget,
     RepostEdge,
+    RepoTarget,
     ScanReport,
     TrafficSourceEstimate,
     utc_now_iso,

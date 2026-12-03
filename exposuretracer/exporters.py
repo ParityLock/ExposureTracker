@@ -9,7 +9,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from .models import Mention, ScanReport
+from .models import ScanReport
 
 
 def render_console_report(
@@ -45,6 +45,16 @@ def render_console_report(
             f"[bold green]+{len(report.diff.new_mention_ids)} new[/bold green], "
             f"[cyan]{len(report.diff.updated_mention_ids)} updated[/cyan]"
         )
+    if report.indexation:
+        idx_parts: list[str] = []
+        for item in report.indexation:
+            if item.status == "indexed":
+                idx_parts.append(f"[bold green]{item.label}: YES[/bold green]")
+            elif item.status == "not_indexed":
+                idx_parts.append(f"[bold red]{item.label}: NO[/bold red]")
+            else:
+                idx_parts.append(f"[yellow]{item.label}: ?[/yellow]")
+        header_lines.append("Repo Indexed: " + " | ".join(idx_parts))
     if report.patient_zero:
         pz = report.patient_zero
         tag = "self-post" if pz.is_author_self_post else "external"
@@ -183,6 +193,22 @@ def render_markdown_report(report: ScanReport) -> str:
         f"- **Total Exposure Score:** `{total_exp:.1f}`",
         "",
     ]
+
+    if report.indexation:
+        lines.extend(
+            [
+                "## Search Engine Indexation (Target Repo URL)",
+                "",
+                "| Search Engine | Status | Latency | Notes |",
+                "| :--- | :--- | ---: | :--- |",
+            ]
+        )
+        for idx in report.indexation:
+            st_lbl = {"indexed": "Indexed", "not_indexed": "Not Indexed"}.get(idx.status, "Unknown / Gate")
+            lines.append(
+                f"| **{idx.label}** | `{st_lbl}` | {idx.duration_ms} ms | {_md_escape(idx.detail)} |"
+            )
+        lines.append("")
 
     if report.patient_zero:
         pz = report.patient_zero

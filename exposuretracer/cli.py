@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from rich.console import Console
 from rich.table import Table
@@ -50,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("--min-confidence", choices=["high", "medium", "low"], help="Minimum noise-filter confidence")
     p_scan.add_argument("--strict", action="store_true", help="Shorthand for --min-confidence high")
     p_scan.add_argument("--no-unshorten", action="store_true", help="Disable redirect unshortening (t.co, lnkd.in, bit.ly)")
+    p_scan.add_argument("--no-index-check", action="store_true", help="Skip pre-scan search engine indexation check")
     p_scan.add_argument("--no-insights", action="store_true", help="Skip GitHub star velocity & traffic referrer API")
     p_scan.add_argument("--no-cache", action="store_true", help="Do not merge previously cached SQLite mentions")
     p_scan.add_argument("--diff-only", action="store_true", help="Display only new mentions since the last scan")
@@ -172,6 +173,8 @@ async def _cmd_scan(args: argparse.Namespace, console: Console) -> int:
         cfg.min_confidence = args.min_confidence
     if args.no_unshorten:
         cfg.unshorten_urls = False
+    if args.no_index_check:
+        cfg.check_indexation = False
     if args.no_insights:
         cfg.include_github_insights = False
 

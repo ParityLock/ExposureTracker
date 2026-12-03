@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 import random
 import time
+from dataclasses import dataclass
 from typing import Callable, Iterable
 
 import httpx

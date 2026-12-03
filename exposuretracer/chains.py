@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import re
+from datetime import datetime
 
 from .models import Mention, MentionCluster, RepostEdge, parse_iso_datetime
 from .normalize import normalize_url

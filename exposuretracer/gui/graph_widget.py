@@ -27,7 +27,7 @@ from PyQt5.QtWidgets import (
     QGraphicsView,
 )
 
-from ..models import Mention, RepoTarget, RepostEdge, ScanReport
+from ..models import Mention, RepoTarget, ScanReport
 from .theme import EDGE_COLORS, PLATFORM_COLORS
 
 

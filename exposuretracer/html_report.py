@@ -92,6 +92,30 @@ def render_html_report(report: ScanReport) -> str:
     margin: 0 auto;
     padding: 18px 24px 40px;
   }}
+  .index-strip {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+  }}
+  .idx-badge {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }}
+  .idx-yes {{ background: #052e16; border-color: #166534; color: #4ade80; }}
+  .idx-no {{ background: #2c0b16; border-color: #881337; color: #fb7185; }}
+  .idx-unk {{ background: #2d1a04; border-color: #92400e; color: #fbbf24; }}
   .kpis {{
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -294,6 +318,7 @@ def render_html_report(report: ScanReport) -> str:
 </header>
 
 <div class="container">
+  <div class="index-strip" id="indexStrip" style="display:none;"></div>
   <div class="kpis" id="kpiGrid"></div>
 
   <div class="grid-main">
@@ -411,6 +436,21 @@ repoLink.textContent = REPORT.target.full_name;
 repoLink.href = REPORT.target.canonical_url;
 document.getElementById("repoDesc").textContent = REPORT.target.description || "GitHub Repository Exposure Trace";
 document.getElementById("scanMeta").textContent = "Scanned " + REPORT.scanned_at + " | Stars: " + REPORT.target.stars;
+
+// Indexation Strip (inline SVG check / cross / alert)
+const idxList = REPORT.indexation || [];
+if (idxList.length) {{
+  const strip = document.getElementById("indexStrip");
+  strip.style.display = "flex";
+  const svgCheck = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const svgCross = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const svgUnk = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#f59e0b" stroke-width="1.8"/><path d="M8 5V8.5M8 11H8.01" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  strip.innerHTML = '<span style="color:var(--muted);font-weight:600;margin-right:4px;">Repo Indexed:</span>' + idxList.map(i => {{
+    const cls = i.status === "indexed" ? "idx-yes" : (i.status === "not_indexed" ? "idx-no" : "idx-unk");
+    const icon = i.status === "indexed" ? svgCheck : (i.status === "not_indexed" ? svgCross : svgUnk);
+    return `<span class="idx-badge ${{cls}}" title="${{esc(i.detail || i.status)}}">${{icon}}${{esc(i.label)}}</span>`;
+  }}).join("");
+}}
 
 // KPIs
 const summary = REPORT.summary;

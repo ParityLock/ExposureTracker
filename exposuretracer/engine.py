@@ -23,7 +23,8 @@ from .collectors.telegram import enrich_telegram_mentions
 from .config import TracerConfig
 from .filter import filter_mentions
 from .github_insights import fetch_github_insights
-from .models import CollectorStatus, Mention, ScanReport, utc_now_iso
+from .indexation import check_repo_indexation
+from .models import CollectorStatus, IndexCheckResult, Mention, ScanReport, utc_now_iso
 from .normalize import deduplicate_mentions
 from .storage import ExposureStore
 from .target import enrich_target_metadata, parse_repo_input
@@ -85,6 +86,21 @@ class ScanEngine:
             _emit("phase", {"stage": "metadata", "message": f"Fetching metadata for {target.full_name}..."})
             target = await enrich_target_metadata(target, http_client, self.config)
             _emit("target_ready", {"target": target})
+
+            indexation: list[IndexCheckResult] = []
+            if self.config.check_indexation:
+                if on_progress:
+                    on_progress("Checking search-engine indexation for target GitHub URL...")
+                _emit(
+                    "phase",
+                    {
+                        "stage": "indexation",
+                        "message": "Checking whether search engines have indexed the GitHub link...",
+                    },
+                )
+                indexation = await check_repo_indexation(
+                    target, http_client, self.config, emit=_emit
+                )
 
             ctx = CollectorContext(client=http_client, config=self.config, store=store)
 
@@ -173,6 +189,7 @@ class ScanEngine:
                 star_history=star_history,
                 star_spikes=star_spikes,
                 github_referrers=github_referrers,
+                indexation=indexation,
                 collector_statuses=statuses,
             )
 

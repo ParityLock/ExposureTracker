@@ -227,6 +227,28 @@ class StarSpike:
 
 
 @dataclass
+class IndexCheckResult:
+    """Search-engine indexation check result for the target GitHub repository URL."""
+
+    engine: str
+    label: str
+    status: str  # indexed | not_indexed | unknown
+    duration_ms: int = 0
+    matched_url: str = ""
+    detail: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "engine": self.engine,
+            "label": self.label,
+            "status": self.status,
+            "duration_ms": self.duration_ms,
+            "matched_url": self.matched_url,
+            "detail": self.detail,
+        }
+
+
+@dataclass
 class CollectorStatus:
     """Execution status and diagnostics for one collector."""
 
@@ -284,6 +306,7 @@ class ScanReport:
     star_history: dict[str, int] = field(default_factory=dict)
     star_spikes: list[StarSpike] = field(default_factory=list)
     github_referrers: list[dict[str, Any]] = field(default_factory=list)
+    indexation: list[IndexCheckResult] = field(default_factory=list)
     collector_statuses: list[CollectorStatus] = field(default_factory=list)
     diff: ScanDiff = field(default_factory=ScanDiff)
 
@@ -299,11 +322,13 @@ class ScanReport:
                 "clusters_count": len(self.clusters),
                 "repost_edges_count": len(self.edges),
                 "total_exposure_score": round(sum(m.exposure_score for m in self.mentions), 2),
+                "indexed_engines": [i.engine for i in self.indexation if i.status == "indexed"],
                 "patient_zero_url": self.patient_zero.canonical_url if self.patient_zero else None,
                 "organic_patient_zero_url": (
                     self.organic_patient_zero.canonical_url if self.organic_patient_zero else None
                 ),
             },
+            "indexation": [i.to_dict() for i in self.indexation],
             "patient_zero": self.patient_zero.to_dict() if self.patient_zero else None,
             "organic_patient_zero": (
                 self.organic_patient_zero.to_dict() if self.organic_patient_zero else None
