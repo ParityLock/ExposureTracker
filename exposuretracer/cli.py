@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     # scan
     p_scan = sub.add_parser("scan", help="Scan platforms for repository mentions and build reports")
     p_scan.add_argument("repo", help="GitHub URL or 'owner/repo'")
+    p_scan.add_argument("-k", "--keywords", help="Optional comma-separated exact keywords to search alongside repo URL")
     p_scan.add_argument("--sources", help="Comma-separated collectors to run (e.g. hackernews,reddit,bluesky,dorks)")
     p_scan.add_argument("--exclude", help="Comma-separated collectors to skip")
     p_scan.add_argument("--min-confidence", choices=["high", "medium", "low"], help="Minimum noise-filter confidence")
@@ -184,6 +185,7 @@ async def _cmd_scan(args: argparse.Namespace, console: Console) -> int:
             repo_input=args.repo,
             include_sources=_split_csv(args.sources),
             exclude_sources=_split_csv(args.exclude),
+            keywords=_split_csv(args.keywords),
             use_cache=not args.no_cache,
             save_to_store=True,
             on_progress=lambda msg: status.update(f"[cyan]{msg}[/cyan]"),

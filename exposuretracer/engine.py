@@ -52,6 +52,7 @@ class ScanEngine:
         repo_input: str,
         include_sources: Iterable[str] | None = None,
         exclude_sources: Iterable[str] | None = None,
+        keywords: Iterable[str] | None = None,
         use_cache: bool = True,
         save_to_store: bool = True,
         client: httpx.AsyncClient | None = None,
@@ -67,6 +68,11 @@ class ScanEngine:
                     pass
 
         target = parse_repo_input(repo_input)
+        if keywords:
+            target.custom_keywords = [k.strip() for k in keywords if k.strip()]
+            from .target import build_search_queries
+
+            target.queries = build_search_queries(target)
         collectors = self.registry.select(include=include_sources, exclude=exclude_sources)
 
         owns_client = client is None

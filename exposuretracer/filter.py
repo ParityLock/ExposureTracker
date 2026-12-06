@@ -9,32 +9,6 @@ from .normalize import normalize_url
 
 _CONFIDENCE_ORDER = {"rejected": 0, "low": 1, "medium": 2, "high": 3}
 
-_TECH_CONTEXT_KEYWORDS = {
-    "github",
-    "repo",
-    "repository",
-    "open source",
-    "open-source",
-    "opensource",
-    "cli",
-    "tool",
-    "script",
-    "library",
-    "package",
-    "release",
-    "python",
-    "rust",
-    "golang",
-    "javascript",
-    "typescript",
-    "stars",
-    "mit license",
-    "docker",
-    "api",
-    "git clone",
-    "pip install",
-}
-
 _STOPWORDS = {
     "the",
     "and",
@@ -145,40 +119,37 @@ def score_mention_confidence(mention: Mention, target: RepoTarget) -> Mention:
             mention.confidence_reasons = reasons
             return mention
 
-    # 4. Repo name match with contextual verification
+    # 3.5 Explicit user-supplied keyword match
+    for kw in target.custom_keywords:
+        kw_l = kw.strip().lower()
+        if kw_l and kw_l in combined_text:
+            reasons.append(f"custom_keyword:{kw_l}")
+            mention.confidence = "high"
+            mention.confidence_reasons = reasons
+            return mention
+
+    # 4. Repo name match with strict owner or multi-signal repo-specific verification
     repo_pattern = re.compile(rf"(?<![a-z0-9]){re.escape(repo_l)}(?![a-z0-9])", re.IGNORECASE)
     if repo_pattern.search(combined_text):
         reasons.append("repo_name_match")
-        context_hits = 0
-
-        if owner_l in combined_text:
-            reasons.append("owner_name_cooccurrence")
-            context_hits += 2
-
-        tech_hits = [kw for kw in _TECH_CONTEXT_KEYWORDS if kw in combined_text]
-        if tech_hits:
-            reasons.append(f"tech_context:{tech_hits[0]}")
-            context_hits += 1
-
+        owner_pattern = re.compile(rf"(?<![a-z0-9]){re.escape(owner_l)}(?![a-z0-9])", re.IGNORECASE)
+        has_owner = bool(owner_pattern.search(combined_text))
         desc_kws = _repo_keywords(target)
         desc_hits = [kw for kw in desc_kws if kw in combined_text]
-        if desc_hits:
-            reasons.append(f"repo_topic:{desc_hits[0]}")
-            context_hits += 1
+        has_github = "github" in combined_text
 
-        if mention.platform in ("hackernews", "lobsters", "devto", "github"):
-            reasons.append("developer_platform")
-            context_hits += 1
-
-        if context_hits >= 2:
+        if has_owner:
+            reasons.append("owner_name_cooccurrence")
             mention.confidence = "medium"
-        elif context_hits == 1 and len(repo_l) >= 8:
+        elif has_github and len(desc_hits) >= 2:
+            reasons.append(f"github_and_topics:{desc_hits[0]},{desc_hits[1]}")
             mention.confidence = "medium"
-        elif context_hits == 1:
+        elif has_github and len(desc_hits) == 1:
+            reasons.append(f"github_and_topic:{desc_hits[0]}")
             mention.confidence = "low"
         else:
             mention.confidence = "rejected"
-            reasons.append("generic_name_no_context")
+            reasons.append("generic_name_no_owner_context")
     else:
         mention.confidence = "rejected"
         reasons.append("no_target_signal")

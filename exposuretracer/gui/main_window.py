@@ -63,12 +63,14 @@ class _ScanWorker(QThread):
         config: TracerConfig,
         repo_input: str,
         include_sources: list[str],
+        keywords: list[str] | None = None,
         use_cache: bool = True,
     ) -> None:
         super().__init__()
         self._config = config
         self._repo_input = repo_input
         self._include_sources = include_sources
+        self._keywords = keywords or []
         self._use_cache = use_cache
 
     def run(self) -> None:
@@ -78,6 +80,7 @@ class _ScanWorker(QThread):
                 engine.scan(
                     repo_input=self._repo_input,
                     include_sources=self._include_sources,
+                    keywords=self._keywords,
                     use_cache=self._use_cache,
                     save_to_store=True,
                     on_event=lambda ev, payload: self.event_emitted.emit(ev, payload),
@@ -226,9 +229,17 @@ class ExposureTracerWindow(QMainWindow):
         top_lay.addWidget(title_lbl)
 
         self.ed_repo = QLineEdit()
-        self.ed_repo.setPlaceholderText("Enter GitHub URL or owner/repo (e.g. ParityLock/VoidBox)")
+        self.ed_repo.setPlaceholderText("GitHub URL or owner/repo (e.g. ParityLock/VoidBox)")
         self.ed_repo.returnPressed.connect(self.start_scan)
-        top_lay.addWidget(self.ed_repo, stretch=1)
+        top_lay.addWidget(self.ed_repo, stretch=2)
+
+        self.ed_keywords = QLineEdit()
+        self.ed_keywords.setPlaceholderText("Optional keywords (comma-separated)")
+        self.ed_keywords.setToolTip(
+            "Extra exact keywords to search alongside owner/repo (e.g. 'VoidBox sandbox, ClickFix')"
+        )
+        self.ed_keywords.returnPressed.connect(self.start_scan)
+        top_lay.addWidget(self.ed_keywords, stretch=1)
 
         self.btn_scan = QPushButton("Trace Exposure")
         self.btn_scan.setObjectName("PrimaryBtn")
@@ -519,11 +530,13 @@ class ExposureTracerWindow(QMainWindow):
             self._set_collector_pill(name, "queued", "#11192a", "#64748b")
 
         sources = self._selected_sources()
-        self._append_log(f"Starting live scan for '{repo}' across {len(sources)} source(s)...")
+        keywords = [k.strip() for k in self.ed_keywords.text().split(",") if k.strip()]
+        kw_note = f" | keywords={keywords}" if keywords else ""
+        self._append_log(f"Starting live scan for '{repo}' across {len(sources)} source(s){kw_note}...")
         self.statusBar().showMessage(f"Tracing {repo}...")
         self._set_busy_ui(True, watching=False)
 
-        self._worker = _ScanWorker(self.config, repo, sources, use_cache=True)
+        self._worker = _ScanWorker(self.config, repo, sources, keywords=keywords, use_cache=True)
         self._worker.event_emitted.connect(self._on_engine_event)
         self._worker.finished_ok.connect(self._on_scan_finished)
         self._worker.failed.connect(self._on_scan_failed)

@@ -54,10 +54,11 @@ def parse_repo_input(raw: str) -> RepoTarget:
 
 
 def build_search_queries(target: RepoTarget) -> list[str]:
-    """Generate prioritized search queries for a GitHub repository."""
+    """Generate high-precision keyword queries for a GitHub repository (no bare repo-name noise)."""
     queries: list[str] = [
         f"github.com/{target.owner}/{target.repo}",
         f"{target.owner}/{target.repo}",
+        f"{target.owner} {target.repo}",
     ]
 
     # Include homepage host/URL if it's a dedicated project site (not github.com itself)
@@ -69,19 +70,14 @@ def build_search_queries(target: RepoTarget) -> list[str]:
         host = (parsed.hostname or "").lower()
         if host and host not in ("github.com", "www.github.com", "localhost", "127.0.0.1"):
             cleaned = f"{host}{parsed.path}".rstrip("/")
-            if cleaned and cleaned not in queries:
+            if cleaned and cleaned.lower() not in {q.lower() for q in queries}:
                 queries.append(cleaned)
 
-    # Include standalone repo name if it looks distinctive enough (>= 6 chars or has separators/CamelCase)
-    repo_name = target.repo.strip()
-    is_distinctive = (
-        len(repo_name) >= 7
-        or "-" in repo_name
-        or "_" in repo_name
-        or (any(c.isupper() for c in repo_name[1:]) and any(c.islower() for c in repo_name))
-    )
-    if is_distinctive and repo_name.lower() not in {q.lower() for q in queries}:
-        queries.append(repo_name)
+    # Append explicit user-supplied keywords
+    for kw in target.custom_keywords:
+        cleaned_kw = kw.strip()
+        if cleaned_kw and cleaned_kw.lower() not in {q.lower() for q in queries}:
+            queries.append(cleaned_kw)
 
     return queries
 

@@ -102,9 +102,11 @@ class FeedsAndYouTubeCollector(BaseCollector):
         needles = [
             f"github.com/{target.full_name}".lower(),
             target.full_name.lower(),
+            f"{target.owner} {target.repo}".lower(),
         ]
-        if len(target.repo) >= 7:
-            needles.append(target.repo.lower())
+        for kw in target.custom_keywords:
+            if kw.strip():
+                needles.append(kw.strip().lower())
 
         # 1. RSS / Atom feeds with conditional ETag / Last-Modified headers
         for feed_url in ctx.config.rss_feeds:

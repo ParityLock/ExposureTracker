@@ -76,17 +76,22 @@ def _unwrap_ddg_redirect(href: str) -> str:
 
 
 def build_dork_queries(target: RepoTarget) -> list[tuple[str, str]]:
-    """Return (label, query) pairs covering X, LinkedIn, Telegram, YouTube, blogs & open web."""
+    """Return clean, high-precision keyword queries for X, LinkedIn, Telegram, YouTube & web."""
     full = target.full_name
     url_q = f"github.com/{full}"
-    return [
-        ("x", f'(site:x.com OR site:twitter.com) ("{url_q}" OR "{full}")'),
-        ("linkedin", f'site:linkedin.com ("{url_q}" OR "{full}")'),
-        ("telegram", f'site:t.me ("{url_q}" OR "{full}")'),
-        ("youtube", f'site:youtube.com ("{url_q}" OR "{full}")'),
-        ("blogs", f'(site:medium.com OR site:substack.com OR site:hashnode.dev OR site:habr.com) ("{url_q}" OR "{full}")'),
-        ("web", f'"{url_q}" -site:github.com'),
+    queries: list[tuple[str, str]] = [
+        ("x", f'site:x.com "{full}"'),
+        ("linkedin", f'site:linkedin.com "{full}"'),
+        ("telegram", f'site:t.me "{full}"'),
+        ("youtube", f'site:youtube.com "{full}"'),
+        ("web_url", f'"{url_q}"'),
+        ("web_full", f'"{full}"'),
     ]
+    for idx, kw in enumerate(target.custom_keywords[:3]):
+        cleaned = kw.strip()
+        if cleaned:
+            queries.append((f"kw{idx + 1}", f'"{cleaned}"'))
+    return queries
 
 
 class SearchDorksCollector(BaseCollector):

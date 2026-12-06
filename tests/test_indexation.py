@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import os
 import unittest
 
@@ -18,6 +19,7 @@ from exposuretracer.indexation import (
     _find_matching_href,
     _matches_target_repo_url,
     check_repo_indexation,
+    decode_bing_redirect,
 )
 from exposuretracer.models import IndexCheckResult, RepoTarget
 
@@ -57,6 +59,15 @@ class TestSearchIndexation(unittest.TestCase):
         )
         self.assertEqual(_find_matching_href(real_result_html, self.target), self.target.canonical_url)
 
+        # Bing base64 u=a1 redirect + breadcrumb <cite> parsing
+        b64 = base64.urlsafe_b64encode(b"https://github.com/ParityLock/VoidBox").decode("ascii").rstrip("=")
+        bing_href = f"https://www.bing.com/ck/a?!&&u=a1{b64}&ntb=1"
+        self.assertEqual(decode_bing_redirect(bing_href), "https://github.com/ParityLock/VoidBox")
+        self.assertTrue(_matches_target_repo_url(bing_href, self.target))
+
+        cite_html = "<cite>https://github.com › ParityLock › VoidBox</cite>"
+        self.assertEqual(_find_matching_href(cite_html, self.target), self.target.canonical_url)
+
     def test_parallel_indexation_events_and_bot_gate_handling(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             host = request.url.host
@@ -65,12 +76,20 @@ class TestSearchIndexation(unittest.TestCase):
             if host == "www.bing.com":
                 return httpx.Response(
                     200,
-                    text='<li class="b_algo"><a href="https://github.com/ParityLock/VoidBox">VoidBox</a></li>',
+                    text='<li class="b_algo"><cite>https://github.com › ParityLock › VoidBox</cite></li>',
                 )
             if host == "html.duckduckgo.com":
                 return httpx.Response(
                     200,
                     text='<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2FParityLock%2FVoidBox">VoidBox</a>',
+                )
+            if host == "web.archive.org":
+                return httpx.Response(
+                    200,
+                    json=[
+                        ["timestamp", "original", "statuscode"],
+                        ["20261130181227", "https://github.com/ParityLock/VoidBox", "200"],
+                    ],
                 )
             return httpx.Response(200, text="<html><body>No results found</body></html>")
 
@@ -96,11 +115,12 @@ class TestSearchIndexation(unittest.TestCase):
         self.assertEqual(by_eng["brave"], "not_indexed")
         self.assertEqual(by_eng["yahoo"], "not_indexed")
         self.assertEqual(by_eng["mojeek"], "not_indexed")
+        self.assertEqual(by_eng["wayback"], "indexed")
 
         starts = [e for e in events if e[0] == "index_check_start"]
         dones = [e for e in events if e[0] == "index_check_done"]
-        self.assertEqual(len(starts), 6)
-        self.assertEqual(len(dones), 6)
+        self.assertEqual(len(starts), 7)
+        self.assertEqual(len(dones), 7)
 
     def test_gui_indexation_strip_states_and_spinner(self) -> None:
         strip = IndexationStrip()

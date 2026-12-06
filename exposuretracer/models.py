@@ -45,6 +45,7 @@ class RepoTarget:
     stars: int = 0
     forks: int = 0
     open_issues: int = 0
+    custom_keywords: list[str] = field(default_factory=list)
     queries: list[str] = field(default_factory=list)
 
     @property
@@ -65,6 +66,7 @@ class RepoTarget:
             "stars": self.stars,
             "forks": self.forks,
             "open_issues": self.open_issues,
+            "custom_keywords": list(self.custom_keywords),
             "queries": list(self.queries),
         }
 
