@@ -19,6 +19,13 @@ DEFAULT_RSS_FEEDS: list[str] = [
     "https://changelog.com/news/feed",
 ]
 
+DEFAULT_TELEGRAM_CHANNELS: list[str] = [
+    "malwr",
+    "GithubRedTeam",
+    "githubtrending",
+    "cybersecurity_news",
+]
+
 
 def default_data_dir() -> Path:
     """Return per-user writable data directory."""
@@ -84,6 +91,7 @@ class TracerConfig:
     user_agent: str = DEFAULT_USER_AGENT
     db_path: str = ""
     rss_feeds: list[str] = field(default_factory=lambda: list(DEFAULT_RSS_FEEDS))
+    telegram_channels: list[str] = field(default_factory=lambda: list(DEFAULT_TELEGRAM_CHANNELS))
     plugin_dir: str = ""
 
     # Watch mode adaptive intervals (seconds)
@@ -130,6 +138,7 @@ class TracerConfig:
             "db_path": "",
             "plugin_dir": "",
             "rss_feeds": list(DEFAULT_RSS_FEEDS),
+            "telegram_channels": list(DEFAULT_TELEGRAM_CHANNELS),
             "watch_base_interval": self.watch_base_interval,
             "collector_intervals": dict(self.collector_intervals),
         }

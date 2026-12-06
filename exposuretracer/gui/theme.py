@@ -12,6 +12,7 @@ PLATFORM_COLORS: dict[str, str] = {
     "devto": "#22c55e",
     "lobsters": "#ef4444",
     "telegram": "#06b6d4",
+    "facebook": "#1877f2",
     "youtube": "#f43f5e",
     "medium": "#94a3b8",
     "substack": "#fb923c",

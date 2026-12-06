@@ -411,7 +411,7 @@ class ExposureTracerWindow(QMainWindow):
         self.tbl_mentions.itemSelectionChanged.connect(self._on_table_select)
         self.tbl_mentions.itemDoubleClicked.connect(self._on_table_double_click)
         tl_lay.addWidget(self.tbl_mentions, stretch=1)
-        self.tabs.addTab(tl_tab, "Timeline & Mentions")
+        self.tabs.addTab(tl_tab, "Timeline && Mentions")
 
         # Tab 3: Traffic Sources, Star Spikes & Clusters
         ins_tab = QWidget()
@@ -440,7 +440,7 @@ class ExposureTracerWindow(QMainWindow):
         self.tbl_spikes.horizontalHeader().setStretchLastSection(True)
         self.tbl_spikes.setEditTriggers(QTableWidget.NoEditTriggers)
         ins_lay.addWidget(self.tbl_spikes, stretch=1)
-        self.tabs.addTab(ins_tab, "Traffic & Star Spikes")
+        self.tabs.addTab(ins_tab, "Traffic && Star Spikes")
 
         # Tab 4: Live Activity Log
         log_tab = QWidget()

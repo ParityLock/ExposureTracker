@@ -144,72 +144,73 @@ class RedditCollector(BaseCollector):
             ("https://api.pullpush.io/reddit/search/submission/", False),
             ("https://api.pullpush.io/reddit/search/comment/", True),
         ]
-        query = f"{target.owner}/{target.repo}"
-        for endpoint, is_comment in endpoints:
-            try:
-                resp = await ctx.client.get(
-                    endpoint,
-                    params={"q": query, "size": 25},
-                    headers={"User-Agent": ctx.config.user_agent},
-                    timeout=min(ctx.config.request_timeout, 10.0),
-                )
-                if resp.status_code != 200:
-                    continue
-                payload = resp.json()
-            except (httpx.HTTPError, ValueError):
-                continue
-
-            items = payload.get("data", []) if isinstance(payload, dict) else []
-            for item in items:
-                if not isinstance(item, dict):
-                    continue
-                permalink = str(item.get("permalink") or "").strip()
-                if not permalink:
-                    sub = str(item.get("subreddit") or "")
-                    link_id = str(item.get("link_id") or "").replace("t3_", "")
-                    cid = str(item.get("id") or "")
-                    if sub and link_id and cid and is_comment:
-                        permalink = f"/r/{sub}/comments/{link_id}/_/{cid}"
-                    elif sub and cid and not is_comment:
-                        permalink = f"/r/{sub}/comments/{cid}"
-                if not permalink:
-                    continue
-                post_url = f"https://reddit.com{permalink}"
-                canon = normalize_url(post_url)
-                if canon in seen_urls:
-                    continue
-                seen_urls.add(canon)
-
-                body = str(item.get("body") or item.get("selftext") or "").strip()
-                sub = str(item.get("subreddit") or "")
-                author = str(item.get("author") or "")
-                raw_title = str(item.get("title") or "").strip()
-                if is_comment:
-                    title = f"[r/{sub} comment] {body[:90]}" if sub else f"[Reddit comment] {body[:90]}"
-                else:
-                    title = f"[r/{sub}] {raw_title}" if sub else raw_title
-
-                outbound: list[str] = []
-                ext = str(item.get("url") or "").strip()
-                if ext and "reddit.com" not in ext:
-                    outbound.append(ext)
-                for u in extract_urls_from_text(body):
-                    if u not in outbound:
-                        outbound.append(u)
-
-                mentions.append(
-                    Mention(
-                        url=post_url,
-                        canonical_url=canon,
-                        platform="reddit",
-                        source_collector=self.name,
-                        title=title,
-                        snippet=body[:400],
-                        author=f"u/{author}" if author and not author.startswith("u/") else author,
-                        published_at=_epoch_to_iso(item.get("created_utc")),
-                        likes=int(item.get("score") or 0),
-                        comments=int(item.get("num_comments") or 0),
-                        outbound_links=outbound,
-                        matched_query=query,
+        # Query by repo name on Pullpush (Reddit URLs live in link field; filter.py drops unrelated hits)
+        for query in (target.full_name, target.repo):
+            for endpoint, is_comment in endpoints:
+                try:
+                    resp = await ctx.client.get(
+                        endpoint,
+                        params={"q": query, "size": 25},
+                        headers={"User-Agent": ctx.config.user_agent},
+                        timeout=min(ctx.config.request_timeout, 10.0),
                     )
-                )
+                    if resp.status_code != 200:
+                        continue
+                    payload = resp.json()
+                except (httpx.HTTPError, ValueError):
+                    continue
+
+                items = payload.get("data", []) if isinstance(payload, dict) else []
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    permalink = str(item.get("permalink") or "").strip()
+                    if not permalink:
+                        sub = str(item.get("subreddit") or "")
+                        link_id = str(item.get("link_id") or "").replace("t3_", "")
+                        cid = str(item.get("id") or "")
+                        if sub and link_id and cid and is_comment:
+                            permalink = f"/r/{sub}/comments/{link_id}/_/{cid}"
+                        elif sub and cid and not is_comment:
+                            permalink = f"/r/{sub}/comments/{cid}"
+                    if not permalink:
+                        continue
+                    post_url = f"https://reddit.com{permalink}"
+                    canon = normalize_url(post_url)
+                    if canon in seen_urls:
+                        continue
+                    seen_urls.add(canon)
+
+                    body = str(item.get("body") or item.get("selftext") or "").strip()
+                    sub = str(item.get("subreddit") or "")
+                    author = str(item.get("author") or "")
+                    raw_title = str(item.get("title") or "").strip()
+                    if is_comment:
+                        title = f"[r/{sub} comment] {body[:90]}" if sub else f"[Reddit comment] {body[:90]}"
+                    else:
+                        title = f"[r/{sub}] {raw_title}" if sub else raw_title
+
+                    outbound: list[str] = []
+                    ext = str(item.get("url") or "").strip()
+                    if ext and "reddit.com" not in ext:
+                        outbound.append(ext)
+                    for u in extract_urls_from_text(body):
+                        if u not in outbound:
+                            outbound.append(u)
+
+                    mentions.append(
+                        Mention(
+                            url=post_url,
+                            canonical_url=canon,
+                            platform="reddit",
+                            source_collector=self.name,
+                            title=title,
+                            snippet=body[:400],
+                            author=f"u/{author}" if author and not author.startswith("u/") else author,
+                            published_at=_epoch_to_iso(item.get("created_utc")),
+                            likes=int(item.get("score") or 0),
+                            comments=int(item.get("num_comments") or 0),
+                            outbound_links=outbound,
+                            matched_query=query,
+                        )
+                    )

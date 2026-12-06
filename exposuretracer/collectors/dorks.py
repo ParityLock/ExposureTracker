@@ -76,16 +76,17 @@ def _unwrap_ddg_redirect(href: str) -> str:
 
 
 def build_dork_queries(target: RepoTarget) -> list[tuple[str, str]]:
-    """Return clean, high-precision keyword queries for X, LinkedIn, Telegram, YouTube & web."""
+    """Return clean, high-precision keyword queries for Google/Brave/Tavily/DDG."""
     full = target.full_name
     url_q = f"github.com/{full}"
     queries: list[tuple[str, str]] = [
+        ("keyword_pair", f"{target.repo} {target.owner}"),
+        ("web_url", f'"{url_q}"'),
+        ("web_full", f'"{full}"'),
         ("x", f'site:x.com "{full}"'),
         ("linkedin", f'site:linkedin.com "{full}"'),
         ("telegram", f'site:t.me "{full}"'),
         ("youtube", f'site:youtube.com "{full}"'),
-        ("web_url", f'"{url_q}"'),
-        ("web_full", f'"{full}"'),
     ]
     for idx, kw in enumerate(target.custom_keywords[:3]):
         cleaned = kw.strip()
